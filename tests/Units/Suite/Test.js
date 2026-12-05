@@ -1,8 +1,6 @@
 include("Inlay/Unlocker.js");
 
 namespace InlayTest {
-    runAllTests();
-    
     inline function runAllTests() {
         Console.print("");
         Console.print("");
@@ -62,6 +60,7 @@ namespace InlayTest {
 
         Console.print("");
         Console.print("");
+        return totals.executed > 0 && totals.failed == 0 && totals.failedAsserts == 0;
     }
 
     inline function test(name, func) {

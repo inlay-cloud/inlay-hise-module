@@ -56,7 +56,7 @@ Use a copy instead when the project must be self-contained:
 ```
 
 The example project is in `examples/BasicSynth`, and the test fixture is in
-`tests/TestProject`.
+`tests/Units/Project`. Shared unit tests live in `tests/Units/Suite`.
 
 ## HISE Script guidelines
 

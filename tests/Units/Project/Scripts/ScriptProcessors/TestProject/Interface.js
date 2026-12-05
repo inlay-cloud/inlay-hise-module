@@ -1,5 +1,7 @@
 include("Test.js");
 
+InlayTest.runAllTests();
+
 function onNoteOn(){}
 function onNoteOff(){}
 function onController(){}

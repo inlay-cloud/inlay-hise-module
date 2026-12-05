@@ -13,7 +13,7 @@ Expansions protection guide: [`docs/expansions-protection-guide.md`](docs/expans
 - `examples/` — Example HISE projects demonstrating module integration.
 - `scripts/` — Shell scripts for installation, release preparation, and publishing.
 - `src/` — HISE Script source files that implement the module.
-- `tests/` — HISE test project fixtures and test-related assets.
+- `tests/` — HISE test fixtures and the [command-line test runner](tests/Units/Runner/README.md).
 
 ## License
 

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<ProjectSettings>
+  <Name value="InlayHiseEmulator"/>
+  <Version value="1.0.0"/>
+  <BundleIdentifier value="cloud.inlay.HiseEmulator"/>
+  <PluginCode value="Ihem"/>
+  <EmbedAudioFiles value="1"/>
+  <EmbedImageFiles value="1"/>
+  <ExpansionType value="Disabled"/>
+  <ExtraDefinitionsOSX value="HISE_SCRIPT_SERVER_TIMEOUT=3000"/>
+</ProjectSettings>

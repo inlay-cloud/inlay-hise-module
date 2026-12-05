@@ -1,6 +1,6 @@
 # Data sent to the Inlay backend
 
-This document describes data sent by `src/Unlocker.js` as of the current module version. The purposes below were verified against the current `inlay-backend` implementation. A field marked **backend troubleshooting** is not used to make an authorization or update decision.
+This document describes data sent by `src/Unlocker.js` as of the current module version and how the backend uses it. A field marked **backend troubleshooting** is not used to make an authorization or update decision.
 
 ## Request bodies
 

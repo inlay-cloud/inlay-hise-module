@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<ProjectSettings>
+  <Name value="InlayHiseTests"/>
+  <Version value="1.0.0"/>
+  <BundleIdentifier value="com.inlay.hise-tests"/>
+  <PluginCode value="Itst"/>
+</ProjectSettings>

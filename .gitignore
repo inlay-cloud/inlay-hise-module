@@ -5,8 +5,11 @@ Samples
 Presets
 UserPresets
 PooledResources/*.dat
+/tests/Emulator/PooledResources/*.dat
+/tests/Units/Runner/PooledResources/*.dat
 
 /HiseSDK
+/.env.local
 
 # Platform specific
 .DS_Store
