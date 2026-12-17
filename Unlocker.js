@@ -6,7 +6,7 @@ namespace InlayUnlocker {
     // The plugin is unlocked.
     const var STATUS_UNLOCKED = "unlocked";
     
-    const var moduleVersion = "HISE-3.0.6";
+    const var moduleVersion = "HISE-3.0.7";
     const var issuedAtToleranceMs = 60 * 1000;
     const var clockSkewError = "Synchronize your system clock and try again. Code: CLOCK_SKEW";
     const var oneDay = 24 * 60 * 60 * 1000;
