@@ -157,16 +157,33 @@ namespace InlayTest {
             t.assertEqual("access token claims", validator.validateAccessTokenClaims(co), false);
         }
 
-        t.subName = "issued in future";
+        t.subName = "tolerates a slightly slow clock";
         {
-            local c = {
-                "p": "-test-product-id", // ok
-                "d": FileSystem.getSystemId() , // ok
-                "e": 1857787893, // ok
-                "i": 1857787893, // NOK
+            local now = Date.getSystemTimeMs();
+            local co = {
+                productIdSuff: "-test-product-id",
+                deviceId: FileSystem.getSystemId(),
+                expiresAt: now + 120000,
+                issuedAt: now + 59000,
             };
-            local co = validator.makeAccessTokenClaimsObjFromJSON(c);
+            t.assertEqual("access token claims", validator.validateAccessTokenClaims(co), true);
+            t.assertEqual("clock skew", validator.clockSkew, false);
+
+            co.expiresAt = now - 1;
+            t.assertEqual("issued-at tolerance does not extend expiry", validator.validateAccessTokenClaims(co), false);
+        }
+
+        t.subName = "issued more than a minute in the future";
+        {
+            local now = Date.getSystemTimeMs();
+            local co = {
+                productIdSuff: "-test-product-id",
+                deviceId: FileSystem.getSystemId(),
+                expiresAt: now + 120000,
+                issuedAt: now + 65000,
+            };
             t.assertEqual("access token claims", validator.validateAccessTokenClaims(co), false);
+            t.assertEqual("clock skew", validator.clockSkew, true);
         }
 
         t.subName = "missed product id suff";
@@ -2120,6 +2137,25 @@ namespace InlayTest {
 
             t.assertEqual("unlocker.activationErrors.length", unlocker.activationErrors.length, 2);
             t.assertEqual("unlocker.activationErrors[1]", unlocker.activationErrors[1], "Internal error. Code: VFASAN");
+            t.assertEqual("unlocker.broadcastedStatuses.length", unlocker.broadcastedStatuses.length, 0);
+        }
+        t.subName = "complete validation failure reports clock skew";
+        {
+            local unlocker = createActivationTestUnlocker(undefined);
+            unlocker.tokenValidator.clockSkew = true;
+
+            unlocker.startActivation();
+            unlocker.serverAPI.calls[0].callback(200, {
+                activationToken: "activation-token",
+            });
+            unlocker.completeActivationPollTimer.callback();
+            unlocker.serverAPI.calls[1].callback(200, {
+                accessToken: "access-token",
+                idToken: "id-token",
+            });
+
+            t.assertEqual("unlocker.activationErrors.length", unlocker.activationErrors.length, 2);
+            t.assertEqual("unlocker.activationErrors[1]", unlocker.activationErrors[1], InlayUnlocker.clockSkewError);
             t.assertEqual("unlocker.broadcastedStatuses.length", unlocker.broadcastedStatuses.length, 0);
         }
     }

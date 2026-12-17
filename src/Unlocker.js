@@ -7,6 +7,8 @@ namespace InlayUnlocker {
     const var STATUS_UNLOCKED = "unlocked";
     
     const var moduleVersion = "HISE-3.0.6";
+    const var issuedAtToleranceMs = 60 * 1000;
+    const var clockSkewError = "Synchronize your system clock and try again. Code: CLOCK_SKEW";
     const var oneDay = 24 * 60 * 60 * 1000;
     const var ulidLength = 26;
     const var inlayProductIDProp = "InlayProductID";
@@ -389,7 +391,10 @@ namespace InlayUnlocker {
                         return;
                     }
 
-                    this.saveOkAuthResponse(respBody);
+                    var error = this.saveOkAuthResponse(respBody);
+                    if (isDefined(error)) {
+                        this.broadcastUnlockingError(error);
+                    }
                 };
 
                 this.requestAccess(this.idToken, cb);
@@ -416,7 +421,12 @@ namespace InlayUnlocker {
                         return;
                     }
 
-                    this.saveOkAuthResponse(resp);
+                    var error = this.saveOkAuthResponse(resp);
+                    if (isDefined(error)) {
+                        this.broadcastUnlockingError(error);
+                        return;
+                    }
+
                     if (!this.accessClaims) {
                         log("VFASAZ: validation failed after successful authorization");
                         this.broadcastUnlockingError("Internal error. Code: VFASAZ");
@@ -467,7 +477,12 @@ namespace InlayUnlocker {
                     }
 
                     this.completeActivationPollTimer.stopTimer();
-                    this.saveOkAuthResponse(resp);
+                    var error = this.saveOkAuthResponse(resp);
+                    if (isDefined(error)) {
+                        this.broadcastActivationError(error);
+                        return;
+                    }
+
                     if (!this.accessClaims) {
                         log("VFASAN: validation failed after successful authentication");
                         this.broadcastActivationError("Internal error. Code: VFASAN");
@@ -531,8 +546,8 @@ namespace InlayUnlocker {
                 
                 var error = undefined;
                 if (claims == undefined) {
-                    error = "Internal error. Code: VFASEA";
-                    log("VFASEA: validation failed after successful expansion authorization");
+                    error = validator.clockSkew ? clockSkewError : "Internal error. Code: VFASEA";
+                    log(error);
                 }
                 
                 this.finishExpansionUnlocking({
@@ -546,8 +561,12 @@ namespace InlayUnlocker {
                 var accessToken = str(resp.accessToken);
                 
                 if (accessToken != "") {
+                    var claims = this.tokenValidator.validateAccessToken(accessToken);
+                    if (this.tokenValidator.clockSkew) {
+                        return clockSkewError;
+                    }
                     this.accessTokenFile.writeString(accessToken);
-                    this.accessClaims = this.tokenValidator.validateAccessToken(accessToken);    
+                    this.accessClaims = claims;
                 }
 
                 this.idToken = str(resp.idToken);
@@ -803,6 +822,7 @@ namespace InlayUnlocker {
 
             validateAccessToken: function(token) {
                 log("validateAccessToken");
+                this.clockSkew = false;
                 
                 if (str(token) == "") {
                     log("- undefined/empty token");
@@ -932,13 +952,14 @@ namespace InlayUnlocker {
                     return false;
                 }
 
-                var issuedCheck = claimsObj.issuedAt != undefined && claimsObj.issuedAt < now;
-                if (!issuedCheck) {
+                if (!(claimsObj.issuedAt > 0) || Math.isinf(claimsObj.issuedAt)) {
                     log("issuedCheck failed");
                     return false;
                 }
 
-                return true;
+                // A slightly slow system clock can put a newly signed token in the future.
+                this.clockSkew = claimsObj.issuedAt > now + issuedAtToleranceMs;
+                return !this.clockSkew;
             },
         };
     }
