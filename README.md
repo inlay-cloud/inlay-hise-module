@@ -56,7 +56,7 @@ Without Git, download `Inlay.zip` from [GitHub Releases](https://github.com/inla
 
 ### 3. Create the unlocker
 
-The code in steps 3 to 5 goes into your interface script, in this order:
+The code in steps 3 to 5 goes into your interface script:
 
 ```javascript
 include("Inlay/Unlocker.js");
@@ -79,6 +79,8 @@ Create `InlayUi` after the rest of your interface, so that it covers your contro
 
 ```javascript
 InlayUi.create(unlocker);
+
+unlocker.startup(); // Keep this last, after the UI and all listeners.
 ```
 
 ### 5. Protect the audio
@@ -86,7 +88,7 @@ InlayUi.create(unlocker);
 The activation screen blocks the interface, but it does not protect audio or MIDI processing. For a plugin with one stereo output, mute it until activation:
 
 1. In HISE, open the FX chain of the Master Chain. Add a **Simple Gain** as the last effect, after any reverb or delay. Rename it `ActivationGain` and leave it enabled.
-2. Add this code below `InlayUi.create(unlocker);`, immediately above the `unlocker.startup();` call. The block ends with that call:
+2. Paste this code immediately above the existing `unlocker.startup();` line:
 
 ```javascript
 const var ActivationGain = Synth.getEffect("ActivationGain");
@@ -101,8 +103,6 @@ unlocker.statusBroadcaster.addListener(
             status == InlayUnlocker.STATUS_UNLOCKED ? 0 : -100);
     }
 );
-
-unlocker.startup(); // Keep this last, after the UI and all listeners.
 ```
 
 In MIDI callbacks and before loading protected content, check `unlocker.isLocked()`.
