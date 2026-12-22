@@ -32,13 +32,13 @@ The unlocker exposes three states through `statusBroadcaster`:
 3. When activation succeeds, or when a saved identity needs access, the Inlay server evaluates the account's entitlement and returns current access. The module saves the returned identity and access token locally, validates the access token again, and only then broadcasts `unlocked`.
 4. After unlocking, the module schedules a refresh check. The signed access token's optional `r` claim sets the refresh age in whole days; `-1` disables age-based refresh, while a missing or invalid value defaults to one day. A temporary refresh failure leaves a still-valid token in place; a rejected identity returns the plugin to `activation_required`.
 
-Refreshing is a background maintenance operation, not a prerequisite for every protected callback. If the current access token is still valid, a temporary network or HTTP failure does not immediately lock the plugin. If access expires and cannot be renewed, the status changes away from `unlocked`, so both the UI and any protected audio or MIDI callbacks must stop relying on unlocked functionality. The refresh interval and token expiration are supplied by Inlay in the signed access token; the plugin does not configure them locally.
+Refreshing is a background maintenance operation, not a prerequisite for every protected callback. If the current access token is still valid, a temporary network or HTTP failure does not immediately lock the plugin. If access expires and cannot be renewed, the status changes away from `unlocked`, so the UI, the output and any protected functionality must stop relying on the unlocked state. The refresh interval and token expiration are supplied by Inlay in the signed access token; the plugin does not configure them locally.
 
 The server is the authority for activation and entitlement decisions. The plugin does not trust a server response blindly: it uses the company public key to validate the returned access token locally before enabling protected functionality.
 
 Use the default `InlayUi` for a blocking activation screen, or drive a branded screen from the public broadcasters and methods. In either case, protect plugin-specific controls and code until the state is `unlocked`. Attach listeners and create the lock UI before `startup()`, because it can immediately broadcast the current state.
 
-`statusBroadcaster` is the HISE-facing state-change mechanism; use it to show or hide UI and to refresh project state when activation, refresh, logout, or expiry changes the host status. `isLocked()` is the lightweight guard for plugin callbacks, including audio/MIDI processing. It returns locked for every state except `STATUS_UNLOCKED`, so code that accesses protected samples, presets, controls, or processing should check it rather than infer access from whether a token file or user email exists. Keep UI actions such as activation, retry, and logout in the script/UI flow, and do not use the broadcaster payload or `getCurrentUser()` as a substitute for the access check.
+`statusBroadcaster` is the HISE-facing state-change mechanism; use it to show or hide UI and to refresh project state when activation, refresh, logout, or expiry changes the host status. `isLocked()` is the lightweight guard for script functions, such as MIDI callbacks. It returns locked for every state except `STATUS_UNLOCKED`, so code that accesses protected samples, presets, or controls should check it rather than infer access from whether a token file or user email exists. Keep UI actions such as activation, retry, and logout in the script/UI flow, and do not use the broadcaster payload or `getCurrentUser()` as a substitute for the access check.
 
 Expansions are separately entitled sub-products. This overview lists the related API, but implementation details belong in the [Expansion protection guide](expansions-protection-guide.md).
 
@@ -49,7 +49,7 @@ Expansions are separately entitled sub-products. This overview lists the related
 Add the repository's `dist` branch to the HISE project's `Scripts` directory:
 
 ```sh
-git submodule add --branch dist git@github.com:inlay-cloud/inlay-hise-module.git Scripts/Inlay
+git submodule add --branch dist https://github.com/inlay-cloud/inlay-hise-module.git Scripts/Inlay
 ```
 
 The runtime sources will be available at `Scripts/Inlay`.
@@ -59,7 +59,7 @@ The runtime sources will be available at `Scripts/Inlay`.
 Add the `main` branch as a submodule, or clone it locally:
 
 ```sh
-git submodule add --branch main git@github.com:inlay-cloud/inlay-hise-module.git <path/to/inlay-hise-module>
+git submodule add --branch main https://github.com/inlay-cloud/inlay-hise-module.git <path/to/inlay-hise-module>
 ```
 
 For linked local development, run from this repository:
@@ -76,7 +76,7 @@ scripts/install-as-copy.sh <path/to/your/project>
 
 ### Install from a GitHub release
 
-Download the ZIP from [GitHub Releases](https://github.com/inlay-cloud/inlay-hise-module/releases) and unpack it into the project's `Scripts` directory so the files are available as `Scripts/Inlay/Unlocker.js` and, optionally, `Scripts/Inlay/Ui.js`.
+Download the ZIP from [GitHub Releases](https://github.com/inlay-cloud/inlay-hise-module/releases) and unpack it into the project's `Scripts/Inlay` directory so the files are available as `Scripts/Inlay/Unlocker.js` and, optionally, `Scripts/Inlay/Ui.js`.
 
 ## Basic Integration
 
@@ -101,32 +101,26 @@ unlocker.startup();
 
 Create `InlayUi` after the rest of the plugin UI so its `AlwaysOnTop` root panel covers protected controls. Call `startup()` last, after creating any custom UI and attaching listeners.
 
-For a simple callback guard, use `isLocked()`:
-
-```javascript
-function onAudioProcess(buffer)
-{
-    if (unlocker.isLocked())
-        return;
-
-    // Process audio here.
-}
-```
-
 Use `statusBroadcaster` rather than polling when UI or other state must react immediately. Register the listener before calling `unlocker.startup()`.
 
+### Mute the output while locked
+
+The activation screen blocks the interface, but it does not mute the plugin. For a plugin with one stereo output:
+
+1. In HISE, open the FX chain of the Master Chain. Add a **Simple Gain** as the last effect, after any reverb or delay. Rename it `ActivationGain` and leave it enabled.
+2. Paste the code immediately above your `unlocker.startup();` line:
+
 ```javascript
-// Add a Simple Gain effect named "ActivationGain" at the end of the master FX chain.
 const var ActivationGain = Synth.getEffect("ActivationGain");
 ActivationGain.setAttribute(ActivationGain.Gain, -100);
 
 unlocker.statusBroadcaster.addListener(
     "ActivationGainListener",
-    "Mute output while locked",
+    "Update output gain when activation changes",
     function(status)
     {
-        ActivationGain.setAttribute(ActivationGain.Gain, status == InlayUnlocker.STATUS_UNLOCKED ? 0 : -100);
-        // Enable or disable project-specific controls here.
+        ActivationGain.setAttribute(ActivationGain.Gain,
+            status == InlayUnlocker.STATUS_UNLOCKED ? 0 : -100);
     }
 );
 ```

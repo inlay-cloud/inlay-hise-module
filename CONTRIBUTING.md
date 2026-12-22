@@ -55,8 +55,24 @@ Use a copy instead when the project must be self-contained:
 ./scripts/install-as-copy.sh /path/to/YourProject
 ```
 
-The example project is in `examples/BasicSynth`, and the test fixture is in
-`tests/Units/Project`. Shared unit tests live in `tests/Units/Suite`.
+## Repository structure
+
+- `docs/` — module documentation and usage guides.
+- `examples/BasicSynth`, `examples/ExpansionTutorial` — example HISE projects
+  demonstrating module integration.
+- `scripts/` — shell scripts for installation, test builds, release
+  preparation, and publishing.
+- `src/` — HISE Script source files that implement the module.
+- `tests/Units` — unit tests: the shared suite in `Suite`, the editor test
+  project in `Project`, and the command-line runner in `Runner`.
+- `tests/Emulator` — headless emulator of the unlocker and its protocol and
+  process tests.
+
+## Tests
+
+On macOS, the unit tests and the emulator can be built and run from the command
+line. See the [test runner](tests/Units/Runner/README.md) and
+[emulator](tests/Emulator/README.md) instructions.
 
 ## HISE Script guidelines
 
@@ -70,10 +86,9 @@ The example project is in `examples/BasicSynth`, and the test fixture is in
 
 ## Validation
 
-This repository does not use a conventional build or test command. Validate
-changes in HISE using the relevant example or test project, and perform a
-static review of modified scripts. Do not commit generated project files or
-local HISE state.
+Run the [tests](#tests) for changes to the module, validate the change in HISE
+using the relevant example or test project, and perform a static review of
+modified scripts. Do not commit generated project files or local HISE state.
 
 Before opening a pull request, review the diff and confirm that documentation,
 examples, and release-facing changes remain consistent.
